@@ -3,6 +3,7 @@ const path = require("path");
 const OpenAI = require("openai");
 const { toFile } = require("openai/uploads");
 const twilio = require("twilio");
+const rateLimit = require("express-rate-limit");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -12,9 +13,17 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json({ limit: "20kb" }));
 app.use(express.static(path.join(__dirname)));
 
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many questions in a short time. Please try again later." }
+});
+
 app.get("/health", (_req, res) => res.json({ ok: true, service: "AI Mkulima" }));
 
-app.post("/api/ask", async (req, res) => {
+app.post("/api/ask", aiLimiter, async (req, res) => {
   const question = typeof req.body.question === "string" ? req.body.question.trim() : "";
   const language = req.body.language === "sw" ? "sw" : "en";
   if (!question || question.length > 1200) return res.status(400).json({ error: "Enter a question of up to 1,200 characters." });
