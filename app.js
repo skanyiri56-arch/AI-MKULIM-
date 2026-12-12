@@ -20,14 +20,33 @@ function applyLanguage(){
 }
 document.getElementById("languageToggle").addEventListener("click",()=>{language=language==="en"?"sw":"en";applyLanguage();});
 document.getElementById("lessonSearch").addEventListener("input",e=>renderLessons(e.target.value));
-document.getElementById("questionForm").addEventListener("submit",e=>{
+document.getElementById("questionForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const question=document.getElementById("farmerQuestion").value.toLowerCase();
+  const answerNode=document.getElementById("answer");
+  answerNode.textContent=language==="en"?"Checking the AI farming assistant…":"Inatafuta jibu la AI…";
+  try {
+    const response=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:document.getElementById("farmerQuestion").value,language})});
+    if(response.ok){const data=await response.json();answerNode.textContent=data.answer;return;}
+  } catch(error) { /* Local learning tips remain available if the server is not running. */ }
   let answer;
   if(/maize|mahindi/.test(question)) answer=language==="en"?"Learning tip: start with quality seed suited to your area, prepare a well-drained field, follow the seed supplier's spacing guidance, and monitor weeds and crop health. For local pest or disease problems, ask a county agricultural extension officer to identify the cause.":"Ushauri: anza na mbegu bora zinazofaa eneo lako, andaa shamba lisilotuamisha maji, fuata nafasi ya upandaji iliyoelekezwa, na kagua magugu na afya ya mimea. Kwa wadudu au magonjwa, pata msaada wa afisa ugani wa kilimo wa kaunti.";
   else if(/water|irrigat|maji|kumwag/.test(question)) answer=language==="en"?"Learning tip: check moisture in the soil near the root zone before watering. Water slowly and avoid leaving the field waterlogged. Mulch can help reduce moisture loss.":"Ushauri: kagua unyevu wa udongo karibu na mizizi kabla ya kumwagilia. Mwagilia taratibu na epuka maji kutuama. Matandazo yanaweza kusaidia kuhifadhi unyevu.";
   else if(/soil|compost|udongo|mboji/.test(question)) answer=language==="en"?"Learning tip: improve soil with mature compost, protect the soil surface with mulch, and avoid disturbing the soil more than necessary.":"Ushauri: boresha udongo kwa mboji iliyoiva, funika uso wa udongo kwa matandazo, na epuka kuusumbua udongo bila sababu.";
   else answer=language==="en"?"Thanks for your question. This starter helper currently has guidance on maize, watering and soil health. The live AI farming assistant is not connected yet; for advice about a local crop problem, contact your county agricultural extension officer.":"Asante kwa swali lako. Msaidizi huyu wa mwanzo ana ushauri kuhusu mahindi, umwagiliaji na afya ya udongo. AI ya moja kwa moja bado haijaunganishwa; kwa tatizo la zao katika eneo lako, wasiliana na afisa ugani wa kilimo wa kaunti.";
-  document.getElementById("answer").textContent=answer;
+  answerNode.textContent=answer;
 });
+const voiceText=document.getElementById("voiceText");
+const voiceStatus=document.getElementById("voiceStatus");
+document.getElementById("speakButton").addEventListener("click",()=>{
+  if(!("speechSynthesis" in window)){voiceStatus.textContent=language==="en"?"Voice playback is not supported by this browser.":"Kivinjari hiki hakiwezi kusoma maandishi kwa sauti.";return;}
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(voiceText.value);
+  utterance.lang=language==="en"?"en-KE":"sw-KE";
+  utterance.rate=0.92;
+  utterance.onstart=()=>voiceStatus.textContent=language==="en"?"Playing using a voice available on this phone.":"Inasoma kwa kutumia sauti iliyopo kwenye simu hii.";
+  utterance.onerror=()=>voiceStatus.textContent=language==="en"?"This phone may not have the selected language voice installed.":"Huenda simu hii haina sauti ya lugha iliyochaguliwa.";
+  window.speechSynthesis.speak(utterance);
+});
+document.getElementById("stopVoiceButton").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();voiceStatus.textContent=language==="en"?"Voice stopped.":"Sauti imesimamishwa.";});
 renderLessons();
