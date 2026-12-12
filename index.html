@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b2b">
+  <meta name="description" content="AI Mkulima — practical farming lessons in English and Kiswahili.">
+  <title>AI Mkulima | Smart Farming, Better Life</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="AI Mkulima home"><span class="brand-mark">🌱</span><span>AI <strong>MKULIMA</strong><small>Smart Farming, Better Life</small></span></a>
+    <button id="languageToggle" class="language-toggle" type="button" aria-label="Change language">Kiswahili</button>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow" data-en="FARMING KNOWLEDGE FOR EVERYONE" data-sw="ELIMU YA KILIMO KWA KILA MTU">FARMING KNOWLEDGE FOR EVERYONE</p>
+      <h1 data-en="Grow better. Harvest more." data-sw="Lima vizuri. Vuna zaidi.">Grow better. Harvest more.</h1>
+      <p class="hero-copy" data-en="Learn practical farming skills step by step, in the language you prefer." data-sw="Jifunze mbinu za kilimo hatua kwa hatua, kwa lugha unayoipendelea.">Learn practical farming skills step by step, in the language you prefer.</p>
+      <a class="primary-link" href="#lessons" data-en="Explore lessons" data-sw="Angalia masomo">Explore lessons</a>
+    </section>
+
+    <section class="section" id="lessons">
+      <div class="section-heading">
+        <div><p class="eyebrow" data-en="LEARN AND PRACTISE" data-sw="JIFUNZE NA UFANYE MAZOEZI">LEARN AND PRACTISE</p><h2 data-en="Farming lessons" data-sw="Masomo ya kilimo">Farming lessons</h2></div>
+        <label class="search-wrap"><span class="sr-only" data-en="Search lessons" data-sw="Tafuta masomo">Search lessons</span><input id="lessonSearch" type="search" placeholder="Search lessons…" data-placeholder-en="Search lessons…" data-placeholder-sw="Tafuta masomo…"></label>
+      </div>
+      <div id="lessonList" class="lesson-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="assistant-section" id="ask">
+      <div class="assistant-intro"><p class="eyebrow" data-en="ASK AI MKULIMA" data-sw="ULIZA AI MKULIMA">ASK AI MKULIMA</p><h2 data-en="What would you like to learn?" data-sw="Ungependa kujifunza nini?">What would you like to learn?</h2><p data-en="Ask a farming question and get a learning tip. This starter version uses prepared guidance; live AI answers will be connected in a later setup step." data-sw="Uliza swali la kilimo upate ushauri wa kujifunza. Toleo hili la mwanzo linatumia majibu yaliyotayarishwa; AI ya moja kwa moja itaunganishwa baadaye.">Ask a farming question and get a learning tip. This starter version uses prepared guidance; live AI answers will be connected in a later setup step.</p></div>
+      <form id="questionForm" class="question-form">
+        <label for="farmerQuestion" data-en="Your farming question" data-sw="Swali lako la kilimo">Your farming question</label>
+        <textarea id="farmerQuestion" rows="3" required placeholder="For example: How do I care for maize?" data-placeholder-en="For example: How do I care for maize?" data-placeholder-sw="Mfano: Nitatunzaje mahindi?"></textarea>
+        <button class="submit-button" type="submit" data-en="Get a learning tip" data-sw="Pata ushauri">Get a learning tip</button>
+        <p id="answer" class="answer" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <footer><span>🌱 AI MKULIMA</span><span data-en="Practical knowledge for stronger farms." data-sw="Maarifa ya vitendo kwa mashamba bora.">Practical knowledge for stronger farms.</span></footer>
+</body>
+</html>
