@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const OpenAI = require("openai");
+const { toFile } = require("openai/uploads");
 const twilio = require("twilio");
 
 const app = express();
@@ -44,14 +45,61 @@ function verifyTwilio(req, res, next) {
   next();
 }
 
-app.post("/webhooks/twilio/whatsapp", verifyTwilio, (req, res) => {
+app.post("/webhooks/twilio/whatsapp", verifyTwilio, async (req, res) => {
   const incoming = String(req.body.Body || "").trim();
+  const mediaUrl = String(req.body.MediaUrl0 || "");
+  const mediaType = String(req.body.MediaContentType0 || "");
   const reply = new twilio.twiml.MessagingResponse();
   const message = reply.message();
-  if (!incoming) {
-    message.body("Karibu AI Mkulima. Tafadhali tuma swali lako la kilimo kwa maandishi. Welcome to AI Mkulima. Please send your farming question as text.");
-  } else {
-    message.body("Asante kwa ujumbe wako. Kwa sasa WhatsApp inajibu ujumbe wa maandishi pekee. Tumia tovuti ya AI Mkulima kwa majibu ya AI, au wasiliana na afisa ugani wa eneo lako kwa tatizo linalohitaji uchunguzi. Thank you. This WhatsApp starter currently accepts text only; use the website AI assistant for AI answers.");
+  try {
+    if (mediaUrl && mediaType.startsWith("audio/")) {
+      if (!openai || !process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) {
+        message.body("Asante kwa sauti yako. Huduma ya kusikiliza ujumbe wa sauti bado haijawekwa. Thank you; voice-note processing is not configured yet.");
+      } else {
+        const media = new URL(mediaUrl);
+        if (media.protocol !== "https:" || !["api.twilio.com", "media.twiliocdn.com"].includes(media.hostname)) {
+          return res.status(400).send("Unsupported media URL.");
+        }
+        const download = await fetch(mediaUrl, {
+          headers: { Authorization: "Basic " + Buffer.from(process.env.TWILIO_ACCOUNT_SID + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64") }
+        });
+        if (!download.ok) throw new Error("Could not download WhatsApp audio.");
+        const audio = Buffer.from(await download.arrayBuffer());
+        if (audio.length > 8 * 1024 * 1024) {
+          message.body("Tafadhali tuma ujumbe mfupi wa sauti usiozidi 8 MB. Please send a voice note smaller than 8 MB.");
+        } else {
+          const transcription = await openai.audio.transcriptions.create({
+            file: await toFile(audio, "farmer-voice.ogg", { type: mediaType }),
+            model: "whisper-1"
+          });
+          const spokenQuestion = String(transcription.text || "").trim();
+          if (!spokenQuestion) {
+            message.body("Sikuelewa ujumbe wa sauti. Tafadhali jaribu tena au tuma maandishi. I could not understand the voice note; please try again or send text.");
+          } else {
+            const answer = await openai.responses.create({
+              model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+              instructions: "You are an agricultural learning assistant for farmers in Kenya. Reply in the same language as the farmer (English or Kiswahili). Give concise, safe practical guidance. Do not invent pesticide rates or diagnose crop disease with certainty; refer such cases to a qualified local agricultural extension officer.",
+              input: spokenQuestion,
+              max_output_tokens: 220
+            });
+            message.body(answer.output_text || "Asante. Tafadhali wasiliana na afisa ugani wa eneo lako kwa msaada zaidi. Thank you; please contact your local extension officer for further help.");
+          }
+        }
+      }
+    } else if (incoming && openai) {
+      const answer = await openai.responses.create({
+        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        instructions: "You are an agricultural learning assistant for farmers in Kenya. Reply in the same language as the farmer (English or Kiswahili). Give concise, safe practical guidance. Do not invent pesticide rates or diagnose crop disease with certainty; refer such cases to a qualified local agricultural extension officer.",
+        input: incoming,
+        max_output_tokens: 220
+      });
+      message.body(answer.output_text || "Asante kwa swali lako. Tafadhali jaribu tena baadaye. Thank you; please try again later.");
+    } else {
+      message.body("Karibu AI Mkulima. Tuma swali lako kwa maandishi au ujumbe mfupi wa sauti. Welcome to AI Mkulima. Send a text question or a short voice note.");
+    }
+  } catch (error) {
+    console.error("WhatsApp webhook failed:", error.message);
+    message.body("Samahani, huduma haipatikani kwa sasa. Tafadhali jaribu tena baadaye. Sorry, the service is temporarily unavailable. Please try again later.");
   }
   res.type("text/xml").send(reply.toString());
 });
