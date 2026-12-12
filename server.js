@@ -106,9 +106,18 @@ app.post("/webhooks/twilio/whatsapp", verifyTwilio, async (req, res) => {
 
 app.post("/webhooks/twilio/voice", verifyTwilio, (_req, res) => {
   const voice = new twilio.twiml.VoiceResponse();
-  voice.say({ language: "en-KE" }, "Welcome to AI Mkulima. Karibu AI Mkulima. Please say your farming question after the tone.");
-  voice.gather({ input: "speech", action: "/webhooks/twilio/voice/process", method: "POST", speechTimeout: "auto", language: "en-KE" });
-  voice.say({ language: "en-KE" }, "We did not hear a question. Please call again. Asante.");
+  voice.say({ language: "en-KE" }, "Welcome to AI Mkulima. Press 1 for English. Bonyeza nambari mbili kwa Kiswahili.");
+  voice.gather({ input: "dtmf", numDigits: 1, action: "/webhooks/twilio/voice/language", method: "POST" });
+  voice.say({ language: "en-KE" }, "No selection received. Please call again.");
+  res.type("text/xml").send(voice.toString());
+});
+
+app.post("/webhooks/twilio/voice/language", verifyTwilio, (req, res) => {
+  const language = req.body.Digits === "2" ? "sw" : "en";
+  const voice = new twilio.twiml.VoiceResponse();
+  voice.say({ language: language === "sw" ? "sw-KE" : "en-KE" }, language === "sw" ? "Tafadhali sema swali lako la kilimo baada ya mlio." : "Please say your farming question after the tone.");
+  voice.gather({ input: "speech", action: "/webhooks/twilio/voice/process?lang=" + language, method: "POST", speechTimeout: "auto", language: language === "sw" ? "sw-KE" : "en-KE" });
+  voice.say({ language: language === "sw" ? "sw-KE" : "en-KE" }, language === "sw" ? "Hatukusikia swali. Tafadhali piga tena." : "We did not hear a question. Please call again.");
   res.type("text/xml").send(voice.toString());
 });
 
@@ -121,16 +130,18 @@ app.post("/webhooks/twilio/voice/process", verifyTwilio, async (req, res) => {
     try {
       const response = await openai.responses.create({
         model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        instructions: "Give one short, safe, practical farming learning tip for a farmer in Kenya. Do not give pesticide dosage or diagnose a crop disease with certainty. Reply in the language used by the caller.",
+        instructions: req.query.lang === "sw"
+          ? "Jibu kwa Kiswahili rahisi. Toa ushauri mfupi na salama wa kilimo kwa mkulima nchini Kenya. Usitoe kipimo cha viuatilifu wala utambuzi wa uhakika wa ugonjwa; elekeza kwa afisa ugani aliyehitimu."
+          : "Reply in clear English. Give one short, safe, practical farming learning tip for a farmer in Kenya. Do not give pesticide dosage or diagnose a crop disease with certainty; refer to a qualified local extension officer.",
         input: spoken,
         max_output_tokens: 180
       });
-      voice.say({ language: "en-KE" }, response.output_text || "Please contact your local agricultural extension officer for help.");
+      voice.say({ language: req.query.lang === "sw" ? "sw-KE" : "en-KE" }, response.output_text || (req.query.lang === "sw" ? "Tafadhali wasiliana na afisa ugani wa eneo lako." : "Please contact your local agricultural extension officer for help."));
     } catch (_error) {
-      voice.say({ language: "en-KE" }, "Our farming assistant is temporarily unavailable. Please try again later.");
+      voice.say({ language: req.query.lang === "sw" ? "sw-KE" : "en-KE" }, req.query.lang === "sw" ? "Msaidizi wa kilimo hapatikani kwa sasa. Tafadhali jaribu tena." : "Our farming assistant is temporarily unavailable. Please try again later.");
     }
   } else {
-    voice.say({ language: "en-KE" }, "The AI helpline has not been configured yet. Please use the website or contact your local agricultural extension officer.");
+    voice.say({ language: req.query.lang === "sw" ? "sw-KE" : "en-KE" }, req.query.lang === "sw" ? "Huduma ya AI bado haijawekwa. Tafadhali tumia tovuti au wasiliana na afisa ugani." : "The AI helpline has not been configured yet. Please use the website or contact your local agricultural extension officer.");
   }
   res.type("text/xml").send(voice.toString());
 });
