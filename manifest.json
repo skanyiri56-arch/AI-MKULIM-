@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "AI Mkulima",
+  "short_name": "AI Mkulima",
+  "description": "Practical farming lessons and AI assistance for farmers in Kenya.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f8f2",
+  "theme_color": "#174b2b",
+  "categories": [
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
