@@ -50,3 +50,12 @@ document.getElementById("speakButton").addEventListener("click",()=>{
 });
 document.getElementById("stopVoiceButton").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();voiceStatus.textContent=language==="en"?"Voice stopped.":"Sauti imesimamishwa.";});
 renderLessons();
+
+// Register the offline app shell so Android users can install AI Mkulima.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(error => {
+      console.warn("AI Mkulima offline support could not be registered:", error);
+    });
+  });
+}
